@@ -39,7 +39,7 @@ class AppDelegate: NSObject {
     // MARK: - Override Methods
     override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(AppDelegate.clearAllHistory) {
-            let realm = try! Realm()
+            guard let realm = CPYUtilities.safeRealm() else { return false }
             return !realm.objects(CPYClip.self).isEmpty
         }
         return true
@@ -98,7 +98,11 @@ class AppDelegate: NSObject {
             NSSound.beep()
             return
         }
-        let realm = try! Realm()
+        guard let realm = CPYUtilities.safeRealm() else {
+            CPYUtilities.sendCustomLog(with: "Cannot initialize Realm")
+            NSSound.beep()
+            return
+        }
         guard let clip = realm.object(ofType: CPYClip.self, forPrimaryKey: primaryKey) else {
             CPYUtilities.sendCustomLog(with: "Cannot fetch clip data")
             NSSound.beep()
@@ -115,7 +119,11 @@ class AppDelegate: NSObject {
             NSSound.beep()
             return
         }
-        let realm = try! Realm()
+        guard let realm = CPYUtilities.safeRealm() else {
+            CPYUtilities.sendCustomLog(with: "Cannot initialize Realm")
+            NSSound.beep()
+            return
+        }
         guard let snippet = realm.object(ofType: CPYSnippet.self, forPrimaryKey: primaryKey) else {
             CPYUtilities.sendCustomLog(with: "Cannot fetch snippet data")
             NSSound.beep()

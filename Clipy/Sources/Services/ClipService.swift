@@ -52,7 +52,7 @@ final class ClipService {
     }
 
     func clearAll() {
-        let realm = try! Realm()
+        guard let realm = CPYUtilities.safeRealm() else { return }
         let clips = realm.objects(CPYClip.self)
 
         // Delete saved images
@@ -67,7 +67,7 @@ final class ClipService {
     }
 
     func delete(with clip: CPYClip) {
-        let realm = try! Realm()
+        guard let realm = CPYUtilities.safeRealm() else { return }
         // Delete saved images
         let path = clip.thumbnailPath
         if !path.isEmpty {
@@ -114,12 +114,15 @@ extension ClipService {
     }
 
     fileprivate func save(with data: CPYClipData) {
-        let realm = try! Realm()
+        guard let realm = CPYUtilities.safeRealm() else { return }
         // Copy already copied history
         let isCopySameHistory = AppEnvironment.current.defaults.bool(forKey: Constants.UserDefaults.copySameHistory)
-        if realm.object(ofType: CPYClip.self, forPrimaryKey: "\(data.hash)") != nil, !isCopySameHistory { return }
-        // Don't save invalidated clip
-        if let clip = realm.object(ofType: CPYClip.self, forPrimaryKey: "\(data.hash)"), clip.isInvalidated { return }
+        let hashString = "\(data.hash)"
+        if !isCopySameHistory {
+            if let existingClip = realm.object(ofType: CPYClip.self, forPrimaryKey: hashString), !existingClip.isInvalidated {
+                return
+            }
+        }
 
         // Don't save empty string history
         if data.isOnlyStringType && data.stringValue.isEmpty { return }
@@ -134,7 +137,7 @@ extension ClipService {
         // Create Realm object
         let clip = CPYClip()
         clip.dataPath = savedPath
-        clip.title = data.stringValue[0...10000]
+        clip.title = String(data.stringValue.prefix(10000))
         clip.dataHash = "\(savedHash)"
         clip.updateTime = unixTime
         clip.primaryType = data.primaryType?.rawValue ?? ""
@@ -151,7 +154,7 @@ extension ClipService {
                 clip.isColorCode = true
             }
             // Save Realm and .data file
-            let dispatchRealm = try! Realm()
+            guard let dispatchRealm = CPYUtilities.safeRealm() else { return }
             if CPYUtilities.prepareSaveToPath(CPYUtilities.applicationSupportFolder()) {
                 if NSKeyedArchiver.archiveRootObject(data, toFile: savedPath) {
                     dispatchRealm.transaction {

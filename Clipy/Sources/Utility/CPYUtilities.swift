@@ -111,4 +111,13 @@ final class CPYUtilities {
             Answers.logCustomEvent(withName: name, customAttributes: nil)
         }
     }
+
+    static func safeRealm() -> Realm? {
+        do {
+            return try Realm()
+        } catch {
+            CPYUtilities.sendCustomLog(with: "Realm initialization failed: \(error)")
+            return nil
+        }
+    }
 }

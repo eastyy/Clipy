@@ -34,7 +34,7 @@ final class DataCleanService {
 
     // MARK: - Delete Data
     func cleanDatas() {
-        let realm = try! Realm()
+        guard let realm = CPYUtilities.safeRealm() else { return }
         let flowHistories = overflowingClips(with: realm)
         flowHistories
             .filter { !$0.isInvalidated && !$0.thumbnailPath.isEmpty }
@@ -48,10 +48,11 @@ final class DataCleanService {
         let clips = realm.objects(CPYClip.self).sorted(byKeyPath: #keyPath(CPYClip.updateTime), ascending: false)
         let maxHistorySize = AppEnvironment.current.defaults.integer(forKey: Constants.UserDefaults.maxHistorySize)
 
-        if clips.count <= maxHistorySize { return realm.objects(CPYClip.self).filter("FALSEPREDICATE") }
+        guard clips.count > maxHistorySize else { return realm.objects(CPYClip.self).filter("FALSEPREDICATE") }
         // Delete first clip
-        let lastClip = clips[maxHistorySize - 1]
-        if lastClip.isInvalidated { return realm.objects(CPYClip.self).filter("FALSEPREDICATE") }
+        guard let lastClip = clips[safe: maxHistorySize - 1], !lastClip.isInvalidated else {
+            return realm.objects(CPYClip.self).filter("FALSEPREDICATE")
+        }
 
         // Deletion target
         let updateTime = lastClip.updateTime

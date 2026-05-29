@@ -35,9 +35,16 @@ final class MenuManager: NSObject {
     fileprivate let kMaxKeyEquivalents = 10
     fileprivate let shortenSymbol = "..."
     // Realm
-    fileprivate let realm = try! Realm()
+    fileprivate var realm: Realm?
     fileprivate var clipToken: NotificationToken?
     fileprivate var snippetToken: NotificationToken?
+    
+    fileprivate func safeRealm() -> Realm? {
+        if realm == nil {
+            realm = CPYUtilities.safeRealm()
+        }
+        return realm
+    }
 
     // MARK: - Enum Values
     enum StatusType: Int {
@@ -98,6 +105,7 @@ extension MenuManager {
 private extension MenuManager {
     func bind() {
         // Realm Notification
+        guard let realm = safeRealm() else { return }
         clipToken = realm.objects(CPYClip.self)
                         .observe { [weak self] _ in
                             DispatchQueue.main.async { [weak self] in
@@ -255,6 +263,7 @@ private extension MenuManager {
         menu.addItem(labelItem)
 
         // History
+        guard let realm = safeRealm() else { return }
         let firstIndex = firstIndexOfMenuItems()
         var listNumber = firstIndex
         var subMenuCount = placeInLine
@@ -359,6 +368,7 @@ private extension MenuManager {
 // MARK: - Snippets
 private extension MenuManager {
     func addSnippetItems(_ menu: NSMenu, separateMenu: Bool) {
+        guard let realm = safeRealm() else { return }
         let folderResults = realm.objects(CPYFolder.self).sorted(byKeyPath: #keyPath(CPYFolder.index), ascending: true)
         guard !folderResults.isEmpty else { return }
         if separateMenu {
